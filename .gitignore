@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# builds
+dist/
+build/
+ios/build/
+ios/DerivedData/
+ios/Nocta.xcodeproj/
+macos/.build/
+*.tsbuildinfo
+
+# wrangler
+.wrangler/
+
+# environment & secrets
+.env
+.env.local
+.env.production
+.env.*.local
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.provisionprofile
+
+# local artifacts
+screenshots/
+Bildschirmfoto*
+*.log
+.DS_Store
+.idea/
+.vscode/
