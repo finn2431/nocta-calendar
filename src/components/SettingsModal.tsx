@@ -24,6 +24,7 @@ import {
 } from 'lucide-react'
 import { useStore } from '../store/CalendarStore'
 import { ACCENTS, AI_PRESETS, MODELS, STT_LANGUAGES } from '../lib/config'
+import { PaperImport } from './PaperImport'
 import { listModels, testAIConnection } from '../lib/ai'
 import { parseIcs, toIcs } from '../lib/ics'
 import type { AIProviderPreset, Calendar, ReasoningEffort } from '../types'
@@ -575,8 +576,8 @@ export function SettingsModal() {
                 </span>
               </div>
               <p className="settings-note">
-                Adds a School tab. Import your timetable once (JSON from a timetable photo), then Nocta files homework
-                into the Homework calendar and the next lesson of that subject. The AI can also mark homework as done.
+                Adds a School tab. Import your timetable once (JSON from a timetable photo). Lessons live in their own
+                Timetable calendar, homework and its exact due reminder live in Homework. The AI can also mark homework as done.
               </p>
             </div>
             <div className="field">
@@ -808,6 +809,8 @@ export function SettingsModal() {
               JSON backups exclude your API key. .ics works with Google Calendar, Apple Calendar, Outlook and Fantastical.
               Clearing events keeps your calendars and settings in place.
             </p>
+
+            <PaperImport />
           </section>
         </div>
 

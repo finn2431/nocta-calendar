@@ -227,7 +227,7 @@ export const AI_TOOLS: AIToolDef[] = [
     function: {
       name: 'add_homework',
       description:
-        'Record homework the user received. Puts it on the Homework calendar for the day it was assigned and adds a due entry to the next lesson of that subject in the School calendar. Omit subject when the user did not name one: the timetable is used to infer the current or next lesson. Never use create_event for homework.',
+        'Record homework the user received. Puts it on the Homework calendar for the day it was assigned and adds a timed due entry at the next lesson of that subject, also on the Homework calendar, with a reminder exactly at the lesson start. Omit subject when the user did not name one: the timetable is used to infer the current or next lesson. Never use create_event for homework.',
       parameters: {
         type: 'object',
         properties: {
@@ -665,7 +665,6 @@ export function executeTool(
       const assignedKey = format(assignedDay, 'yyyy-MM-dd')
 
       const homeworkCalendar = ensureCalendar(state, runtime, 'Homework', '#f5a742')
-      const schoolCalendar = ensureCalendar(state, runtime, 'School', '#7cc4ff')
 
       const homework = runtime.createEvent({
         title: `${displaySubject} · ${task}`,
@@ -694,8 +693,10 @@ export function executeTool(
           title: `Homework ${displaySubject}: ${task}`,
           start: dueSlot.start,
           end: dueSlot.end,
-          calendarId: schoolCalendar.id,
+          calendarId: homeworkCalendar.id,
           location: dueSlot.lesson.room,
+          homeworkDue: true,
+          reminders: [0],
           notes: [`Given ${assignedKey}.`, 'Status: open'].join('\n'),
         })
         runtime.updateEvent(homework.id, {
@@ -870,7 +871,7 @@ Rules:
 - Never reply with a question when you can act. Pick the most likely interpretation, act, and mention the assumption in one short sentence.
 - Default new events to 60 minutes when no duration is given, and to the first calendar unless the user names one.
 - Reminders are minutes before the start: "7 minutes, 5 hours and a day before" becomes reminders [7, 300, 1440] on create_event/update_event. Keep every offset the user lists, convert days/hours to minutes, and never drop one.
-- Homework always goes through add_homework, never create_event, and never a question first. If no subject is mentioned, call it without subject: the tool infers it from the current or next lesson. Confirm the subject, the day it was assigned and which lesson it is due in.
+- Homework always goes through add_homework, never create_event, and never a question first. If no subject is mentioned, call it without subject: the tool infers it from the current or next lesson. Both the assignment and the timed due reminder live on the Homework calendar. Confirm the subject, the day it was assigned and which lesson it is due in.
 - "mark my … homework as done" and similar go through complete_homework. Use list_homework when asked what is still open.
 - Never invent a timetable. If School mode is on but no timetable is imported, say so and point to the School tab.
 - After tool calls, reply with a short confirmation of what changed, including concrete days/times. Mention if something failed.

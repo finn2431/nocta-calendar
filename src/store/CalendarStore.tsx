@@ -12,6 +12,7 @@ import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns'
 import { DEFAULT_SETTINGS, upgradeAISettings } from '../lib/config'
 import { createInitialData, stripDemoEvents, uid } from '../lib/initial'
 import { lessonEventInputs } from '../lib/school'
+import { migrateCalendars } from '../lib/migrations'
 import { clearSavedData, loadData, saveData } from '../lib/storage'
 import type {
   AISettings,
@@ -110,6 +111,7 @@ function normalizeEvent(input: NewEventInput, calendars: Calendar[], fallbackCal
       ? Array.from(new Set(input.reminders.map((m) => Math.max(0, Math.round(m))))).sort((a, b) => b - a)
       : undefined,
     homework: input.homework,
+    homeworkDue: input.homeworkDue,
     schoolLessonId: input.schoolLessonId,
     externalId: input.externalId,
     externalUpdatedAt: input.externalUpdatedAt,
@@ -322,25 +324,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [mutate])
 
   /**
-   * Replaces the timetable and materialises each lesson as a weekly event in the
-   * School calendar so the normal week view shows school too.
+   * Replaces the timetable and materialises each lesson as a weekly event in a
+   * dedicated Timetable calendar, so the main calendars are not flooded.
    */
   const importTimetable = useCallback((lessons: SchoolLesson[]) => {
     let created = 0
     mutate((prev) => {
       let calendars = prev.calendars
-      let schoolCalendar = calendars.find((c) => c.name.trim().toLowerCase() === 'school')
-      if (!schoolCalendar) {
-        schoolCalendar = { id: uid('cal'), name: 'School', color: '#7cc4ff', visible: true }
-        calendars = [...calendars, schoolCalendar]
+      let timetableCalendar = calendars.find((c) => c.name.trim().toLowerCase() === 'timetable')
+      if (!timetableCalendar) {
+        timetableCalendar = { id: uid('cal'), name: 'Timetable', color: '#8a93a6', visible: true }
+        calendars = [...calendars, timetableCalendar]
       }
       const hasHomework = calendars.some((c) => c.name.trim().toLowerCase() === 'homework')
       if (!hasHomework) {
         calendars = [...calendars, { id: uid('cal'), name: 'Homework', color: '#f5a742', visible: true }]
       }
       const keptEvents = prev.events.filter((ev) => !ev.schoolLessonId)
-      const lessonEvents = lessonEventInputs(lessons, schoolCalendar.id, new Date()).map((input) =>
-        normalizeEvent(input, calendars, schoolCalendar!.id),
+      const lessonEvents = lessonEventInputs(lessons, timetableCalendar.id, new Date()).map((input) =>
+        normalizeEvent(input, calendars, timetableCalendar!.id),
       )
       created = lessonEvents.length
       return {
@@ -396,7 +398,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const events = Array.isArray(incoming.events)
         ? stripDemoEvents(incoming.events)
         : prev.events
-      return {
+      const merged: AppData = {
         ...prev,
         calendars,
         events,
@@ -411,6 +413,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         view: incoming.view || prev.view,
         cursor: incoming.cursor || prev.cursor,
       }
+      return migrateCalendars(merged)
     })
   }, [mutate])
 

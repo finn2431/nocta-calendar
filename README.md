@@ -168,8 +168,8 @@ NOCTA_SELFTEST=1 build/Nocta.app/Contents/MacOS/Nocta
 Enable **Settings → Appearance → School mode** to add the School tab (`S`).
 
 1. Open **School → Copy prompt**, attach a photo of your timetable in Gemini, and paste the returned JSON into the import box.
-2. The timetable becomes weekly lessons in a `School` calendar, so your normal week view shows school too.
-3. Say **“add homework in English p.44 read and summarize”**. Nocta creates an all-day entry on `Homework` for the day it was given and adds a due entry to the next English lesson in the `School` calendar.
+2. The timetable becomes weekly lessons in its own `Timetable` calendar, so your main calendars stay clean. Lessons are excluded from the sidebar's Up next list.
+3. Say **“add homework in English p.44 read and summarize”**. Nocta creates an all-day entry on `Homework` for the day it was given and a timed due entry at the next English lesson, also on `Homework`, with a reminder exactly at the lesson start.
 4. Say **“mark my English homework as done”** to tick it off (the linked lesson entry is updated too).
 
 If you omit the subject — **“homework page 44 exercise 4”** — Nocta uses the lesson you are currently in, otherwise the next lesson on the timetable. The import prompt and parser accept English or German weekday and subject spellings, `08:00-08:45` ranges, and `{ "lessons": […] }` or a plain array.
@@ -218,6 +218,15 @@ Free personal profiles allow **3 installed apps** and expire after **7 days** �
 **PWA (no app slot needed):** Safari → Share → Add to Home Screen. It opens without browser chrome, keeps its own storage, and long presses do not select text.
 
 Voice on iPad: choose **Settings → AI → Voice engine → Keyboard — Hex / Superwhisper**. Holding the AI button then only focuses the input, so you can dictate with Hex or Superwhisper and press Enter instead of using Apple's dictation. The native macOS app uses Apple's recognizer by default; the same setting switches it off in favour of the keyboard.
+
+## Import a paper calendar
+
+**Settings → Data → Import from a photo.** Copy the prompt, attach a photo of a paper calendar in Gemini, then paste the JSON it returns.
+
+- The JSON can carry `calendars` and `events`; several people on one page become separate calendars.
+- Dates and times are parsed strictly (`date`, `start`, `end`, `allDay`, `endDate`) and previewed per calendar before import.
+- Importing the same JSON twice does not duplicate events.
+- Works with handwritten or printed plans, as long as Gemini can read the entries.
 
 ## Data & privacy
 

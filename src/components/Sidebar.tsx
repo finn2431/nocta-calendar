@@ -42,7 +42,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const upcoming = useMemo(() => {
     const occurrences = expandEvents(visibleEvents, now, addDays(now, 45))
     return occurrences
-      .filter((ev) => parseISO(ev.occurrenceEnd) >= now)
+      .filter((ev) => !ev.schoolLessonId && parseISO(ev.occurrenceEnd) >= now)
       .sort((a, b) => parseISO(a.occurrenceStart).getTime() - parseISO(b.occurrenceStart).getTime())
       .slice(0, showAllUpNext ? 8 : 4)
   }, [visibleEvents, showAllUpNext])

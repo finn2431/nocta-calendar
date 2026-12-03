@@ -1,5 +1,6 @@
 import { DEFAULT_AI, DEFAULT_SETTINGS, upgradeAISettings } from './config'
 import { createInitialData, stripDemoEvents } from './initial'
+import { migrateCalendars } from './migrations'
 import type { AppData } from '../types'
 
 const STORAGE_KEY = 'nocta.calendar.v1'
@@ -26,7 +27,7 @@ export function loadData(): AppData {
     } as AppData['settings']
     const rawSchool = isRecord(parsed.school) ? parsed.school : {}
     const timetable = Array.isArray(rawSchool.timetable) ? (rawSchool.timetable as AppData['school']['timetable']) : []
-    return {
+    return migrateCalendars({
       version: 1,
       calendars: parsed.calendars as AppData['calendars'],
       events: stripDemoEvents(parsed.events as AppData['events']),
@@ -38,7 +39,7 @@ export function loadData(): AppData {
       },
       view: (parsed.view as AppData['view']) || 'month',
       cursor: typeof parsed.cursor === 'string' ? parsed.cursor : new Date().toISOString(),
-    }
+    })
   } catch {
     return createInitialData()
   }

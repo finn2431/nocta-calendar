@@ -15,7 +15,8 @@
     "test:ipad": "node scripts/ipad-test.mjs",
     "ipad": "bash ios/build.sh",
     "watch": "bash android-watch/build.sh",
-    "check": "tsc -b"
+    "check": "tsc -b",
+    "test:paper": "node scripts/paper-import-test.mjs"
   },
   "keywords": [],
   "author": "",

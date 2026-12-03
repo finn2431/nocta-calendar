@@ -63,6 +63,8 @@ export interface CalEvent {
   /** Minutes before the start. Multiple reminders per event. */
   reminders?: number[]
   homework?: HomeworkMeta
+  /** True for the timed "due" entry of a homework task. */
+  homeworkDue?: boolean
   /** Links a materialised timetable lesson to its source lesson. */
   schoolLessonId?: string
   externalId?: string
@@ -130,6 +132,7 @@ export interface NewEventInput {
   recurrence?: Recurrence
   reminders?: number[]
   homework?: HomeworkMeta
+  homeworkDue?: boolean
   schoolLessonId?: string
   externalId?: string
   externalUpdatedAt?: string
