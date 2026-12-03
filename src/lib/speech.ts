@@ -65,11 +65,20 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
   const keyboardRef = useRef(keyboard)
   keyboardRef.current = keyboard
   const usingNativeRef = useRef(false)
+  const nativeWatchdogRef = useRef<number | null>(null)
+
+  const clearNativeWatchdog = () => {
+    if (nativeWatchdogRef.current) {
+      window.clearTimeout(nativeWatchdogRef.current)
+      nativeWatchdogRef.current = null
+    }
+  }
 
   const stop = useCallback(() => {
     activeRef.current = false
     setListening(false)
     setInterim('')
+    clearNativeWatchdog()
     if (usingNativeRef.current) {
       usingNativeRef.current = false
       try {
@@ -105,6 +114,10 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
       usingNativeRef.current = true
       activeRef.current = true
       window.__noctaSpeechEvent = (event) => {
+        if (event.type === 'ready') {
+          clearNativeWatchdog()
+          return
+        }
         if (event.type === 'partial') {
           const text = (event.text || '').trim()
           if (text) {
@@ -112,6 +125,7 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
             setTranscript(text)
           }
         } else if (event.type === 'final') {
+          clearNativeWatchdog()
           const text = (event.text || '').trim()
           if (text) {
             finalRef.current = text
@@ -119,9 +133,11 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
           }
           setInterim('')
         } else if (event.type === 'error') {
+          clearNativeWatchdog()
           setError(event.message || 'Speech recognition failed.')
           setInterim('')
         } else if (event.type === 'end') {
+          clearNativeWatchdog()
           usingNativeRef.current = false
           activeRef.current = false
           setListening(false)
@@ -130,6 +146,22 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
       }
       bridge.speechStart(langRef.current)
       setListening(true)
+      clearNativeWatchdog()
+      // If the native side never confirms, recover instead of staying stuck.
+      nativeWatchdogRef.current = window.setTimeout(() => {
+        nativeWatchdogRef.current = null
+        if (!activeRef.current) return
+        try {
+          getNativeBridge()?.speechStop()
+        } catch {
+          // ignore
+        }
+        usingNativeRef.current = false
+        activeRef.current = false
+        setListening(false)
+        setInterim('')
+        setError('Dictation did not start. Try again.')
+      }, 8000)
       return true
     } catch {
       usingNativeRef.current = false
@@ -266,6 +298,7 @@ export function useDictation({ lang, transcribe, forceCloud = false, keyboard = 
   useEffect(() => {
     return () => {
       activeRef.current = false
+      clearNativeWatchdog()
       if (usingNativeRef.current) {
         usingNativeRef.current = false
         try {

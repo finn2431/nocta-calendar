@@ -17,6 +17,8 @@ final class SpeechBridge {
   // New model (macOS 26+), same engine as the iPad app.
   private var modernSession: AnyObject?
   private var modernActive = false
+  /// Increments on every start; stale transcriptions never post into a newer session.
+  private var modernGeneration = 0
 
   // MARK: - Public API
 
@@ -151,9 +153,12 @@ final class SpeechBridge {
   @available(macOS 26.0, *)
   private func startModern(locale: String) {
     guard !modernActive else { return }
+    modernGeneration += 1
+    let generation = modernGeneration
     AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
       DispatchQueue.main.async {
         guard let self else { return }
+        guard self.modernGeneration == generation else { return }
         guard granted else {
           self.post([
             "type": "error",
@@ -165,6 +170,10 @@ final class SpeechBridge {
         do {
           let session = ModernSpeechSession()
           try session.start(localeIdentifier: locale)
+          guard self.modernGeneration == generation else {
+            session.cancel()
+            return
+          }
           self.modernSession = session
           self.modernActive = true
           self.post(["type": "ready"])
@@ -181,17 +190,21 @@ final class SpeechBridge {
     guard modernActive, let session = modernSession as? ModernSpeechSession else { return }
     modernActive = false
     modernSession = nil
+    let generation = modernGeneration
     Task { @MainActor in
       do {
         let text = try await session.finishAndTranscribe()
+        guard self.modernGeneration == generation else { return }
         if text.isEmpty {
           self.post(["type": "error", "message": "No speech detected. Try again a little closer to the mic."])
         } else {
           self.post(["type": "final", "text": text])
         }
       } catch {
+        guard self.modernGeneration == generation else { return }
         self.post(["type": "error", "message": error.localizedDescription])
       }
+      guard self.modernGeneration == generation else { return }
       self.post(["type": "end"])
     }
   }

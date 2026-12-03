@@ -12,10 +12,13 @@ final class IOSSpeechBridge: NSObject {
   private var localeIdentifier = "en-US"
   private var running = false
   private var finishTask: Task<Void, Never>?
+  private var generation = 0
 
   func start(localeIdentifier: String) {
     guard !running else { return }
     self.localeIdentifier = localeIdentifier
+    generation += 1
+    let generation = generation
 
     AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
       Task { @MainActor in
@@ -30,6 +33,7 @@ final class IOSSpeechBridge: NSObject {
           self.fail("On-device dictation needs iOS 26 or newer.")
           return
         }
+        guard self.generation == generation else { return }
         do {
           let session = ModernSpeechSession()
           try session.start(localeIdentifier: localeIdentifier)
@@ -47,6 +51,7 @@ final class IOSSpeechBridge: NSObject {
   func stop() {
     guard running else { return }
     running = false
+    let generation = generation
     guard #available(iOS 26.0, *), let session = session as? ModernSpeechSession else {
       post(["type": "end"])
       return
@@ -56,15 +61,18 @@ final class IOSSpeechBridge: NSObject {
     finishTask = Task { @MainActor in
       do {
         let text = try await session.finishAndTranscribe()
+        guard self.generation == generation else { return }
         if text.isEmpty {
           self.post(["type": "error", "message": "No speech detected. Try again a little closer to the mic."])
         } else {
           self.post(["type": "final", "text": text])
         }
       } catch {
+        guard self.generation == generation else { return }
         let message = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         self.post(["type": "error", "message": message])
       }
+      guard self.generation == generation else { return }
       self.post(["type": "end"])
     }
   }

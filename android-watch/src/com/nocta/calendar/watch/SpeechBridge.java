@@ -50,10 +50,15 @@ public class SpeechBridge {
             postError("Android speech recognition is not available on this device.");
             return;
         }
-        if (recognizer == null) {
-            recognizer = SpeechRecognizer.createSpeechRecognizer(activity);
-            recognizer.setRecognitionListener(new Listener());
+        if (recognizer != null) {
+            try {
+                recognizer.destroy();
+            } catch (Exception ignored) {
+            }
+            recognizer = null;
         }
+        recognizer = SpeechRecognizer.createSpeechRecognizer(activity);
+        recognizer.setRecognitionListener(new Listener());
         listening = true;
         Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
