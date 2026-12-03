@@ -25,6 +25,7 @@ import {
 import { useStore } from '../store/CalendarStore'
 import { ACCENTS, AI_PRESETS, MODELS, STT_LANGUAGES } from '../lib/config'
 import { PaperImport } from './PaperImport'
+import { SharedCalendars } from './SharedCalendars'
 import { listModels, testAIConnection } from '../lib/ai'
 import { parseIcs, toIcs } from '../lib/ics'
 import type { AIProviderPreset, Calendar, ReasoningEffort } from '../types'
@@ -671,18 +672,20 @@ export function SettingsModal() {
               </span>
             </div>
             <div className="calendar-edit-list">
-              {calendars.map((calendar) => (
-                <CalendarRow
-                  key={calendar.id}
-                  calendar={calendar}
-                  canDelete={calendars.length > 1}
-                  onUpdate={(patch) => updateCalendar(calendar.id, patch)}
-                  onDelete={() => {
-                    deleteCalendar(calendar.id)
-                    toast('Calendar deleted; its events were moved', 'info')
-                  }}
-                />
-              ))}
+              {calendars
+                .filter((calendar) => !calendar.shared)
+                .map((calendar) => (
+                  <CalendarRow
+                    key={calendar.id}
+                    calendar={calendar}
+                    canDelete={calendars.filter((item) => !item.shared).length > 1}
+                    onUpdate={(patch) => updateCalendar(calendar.id, patch)}
+                    onDelete={() => {
+                      deleteCalendar(calendar.id)
+                      toast('Calendar deleted; its events were moved', 'info')
+                    }}
+                  />
+                ))}
             </div>
             <div className="add-calendar-row">
               <input
@@ -702,6 +705,8 @@ export function SettingsModal() {
               The color well and hex field are linked. Deleting a calendar keeps its events and moves them to the
               first remaining calendar.
             </p>
+
+            <SharedCalendars />
           </section>
 
           <section className={`settings-section${tab === 'calendars' ? '' : ' tab-hidden'}`}>

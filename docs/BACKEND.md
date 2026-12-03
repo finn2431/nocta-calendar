@@ -12,6 +12,8 @@ the device, so they cost nothing server-side.
 | Loading the app | Workers static assets | once per start |
 | Opening the app / auto sync | Supabase REST (one row) | login + every 5 min while open |
 | Editing events | Supabase REST (one upsert, debounced 1.8 s) | after a change |
+| Shared calendars | Supabase REST (2 selects) | every 20 s while open, plus focus |
+| Editing a shared event | Supabase REST row insert/update/delete | immediately |
 | AI request | Workers `/api/ai` → provider | per chat / voice command |
 | Login | Supabase Auth | once per session |
 | Reminders, notifications, dictation, Live Activity | device only | — |
@@ -48,6 +50,12 @@ calendar is 10–60 KB.
   roughly 2,800 device-days of 5-minute syncing. Ordinary use is far below.
 - 5-minute pulls are the biggest lever: a small `select=updated_at` probe
   before fetching `data` would cut egress by ~95 %.
+
+Shared calendars add a light polling load: two selects every 20 seconds per
+open device. A family calendar with a few hundred events is a few KB per poll,
+which is negligible against 5 GB of egress, but raising the interval to 60 s
+cuts it by two thirds if needed. Shared rows are not part of the personal
+snapshot, so storage stays small.
 
 ### OpenCode Go
 

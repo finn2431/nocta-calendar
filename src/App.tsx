@@ -19,6 +19,7 @@ import { SettingsModal } from './components/SettingsModal'
 import { AIChat } from './components/AIChat'
 import { ShortcutsModal } from './components/ShortcutsModal'
 import { WatchApp } from './components/WatchApp'
+import { SharedSync } from './components/SharedSync'
 import { Toasts } from './components/Toasts'
 
 function Shell() {
@@ -168,10 +169,14 @@ export default function App() {
     <StoreProvider>
       <SupabaseProvider>
         {watchMode ? (
-          <WatchApp />
+          <>
+            <WatchApp />
+            <SharedSync />
+          </>
         ) : (
           <AuthGate>
             <Shell />
+            <SharedSync />
           </AuthGate>
         )}
       </SupabaseProvider>

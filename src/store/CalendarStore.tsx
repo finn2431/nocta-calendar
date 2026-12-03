@@ -13,6 +13,20 @@ import { DEFAULT_SETTINGS, upgradeAISettings } from '../lib/config'
 import { createInitialData, stripDemoEvents, uid } from '../lib/initial'
 import { lessonEventInputs } from '../lib/school'
 import { migrateCalendars } from '../lib/migrations'
+import {
+  createSharedCalendarApi,
+  deleteSharedCalendarApi,
+  deleteSharedEvent,
+  eventFromSharedRow,
+  insertSharedEvent,
+  joinSharedCalendarApi,
+  leaveSharedCalendarApi,
+  notifySharedChanged,
+  updateSharedEvent,
+  type SharedCalendarInfo,
+  type SharedCalendarRow,
+  type SharedEventRow,
+} from '../lib/shared'
 import { clearSavedData, loadData, saveData } from '../lib/storage'
 import type {
   AISettings,
@@ -72,6 +86,10 @@ interface StoreValue {
   updateSchool: (patch: Partial<SchoolData>) => void
   importTimetable: (lessons: SchoolLesson[]) => { created: number }
   completeHomework: (id: string) => boolean
+  applyShared: (calendars: SharedCalendarRow[], events: SharedEventRow[], userId: string) => void
+  createSharedCalendar: (name: string) => Promise<SharedCalendarInfo>
+  joinSharedCalendar: (code: string) => Promise<SharedCalendarInfo>
+  leaveSharedCalendar: (id: string) => Promise<void>
 }
 
 const StoreContext = createContext<StoreValue | null>(null)
@@ -219,6 +237,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [mutate])
 
   const deleteCalendar = useCallback((id: string) => {
+    const existing = dataRef.current.calendars.find((calendar) => calendar.id === id)
+    if (existing?.shared) {
+      mutate((prev) => ({
+        ...prev,
+        calendars: prev.calendars.filter((calendar) => calendar.id !== id),
+        events: prev.events.filter((event) => event.calendarId !== id),
+      }))
+      const request = existing.owner
+        ? deleteSharedCalendarApi(id)
+        : leaveSharedCalendarApi(id)
+      void request
+        .then(() => notifySharedChanged())
+        .catch((error) => toast(error?.message || 'Could not update the shared calendar', 'error'))
+      return
+    }
+
     mutate((prev) => {
       if (prev.calendars.length <= 1) return prev
       const remaining = prev.calendars.filter((c) => c.id !== id)
@@ -236,22 +270,56 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const createEvent = useCallback((input: NewEventInput) => {
     const state = dataRef.current
     const fallback = state.calendars[0]?.id || 'cal_personal'
+    const calendar = state.calendars.find((item) => item.id === input.calendarId)
     const event = normalizeEvent(input, state.calendars, fallback)
+
+    if (calendar?.shared) {
+      const optimistic = { ...event, id: uid('evt'), shared: true }
+      mutate((prev) => ({ ...prev, events: [...prev.events, optimistic] }))
+      void insertSharedEvent(optimistic)
+        .then((row) => {
+          const mapped = eventFromSharedRow(row)
+          mutate((prev) => ({
+            ...prev,
+            events: prev.events.map((item) => (item.id === optimistic.id ? mapped : item)),
+          }))
+        })
+        .catch((error) => {
+          mutate((prev) => ({
+            ...prev,
+            events: prev.events.filter((item) => item.id !== optimistic.id),
+          }))
+          toast(error?.message || 'Could not save the shared event', 'error')
+        })
+      return optimistic
+    }
+
     mutate((prev) => ({ ...prev, events: [...prev.events, event] }))
     return event
-  }, [mutate])
+  }, [mutate, toast])
 
   const updateEvent = useCallback((id: string, patch: EventPatch) => {
     const existing = dataRef.current.events.find((ev) => ev.id === id)
     if (!existing) return null
     const next = applyPatch(existing, patch)
     mutate((prev) => ({ ...prev, events: prev.events.map((ev) => (ev.id === id ? next : ev)) }))
+    if (existing.shared) {
+      void updateSharedEvent(next).catch((error) =>
+        toast(error?.message || 'Could not update the shared event', 'error'),
+      )
+    }
     return next
-  }, [mutate])
+  }, [mutate, toast])
 
   const deleteEvent = useCallback((id: string) => {
+    const existing = dataRef.current.events.find((ev) => ev.id === id)
     mutate((prev) => ({ ...prev, events: prev.events.filter((ev) => ev.id !== id) }))
-  }, [mutate])
+    if (existing?.shared) {
+      void deleteSharedEvent(id).catch((error) =>
+        toast(error?.message || 'Could not delete the shared event', 'error'),
+      )
+    }
+  }, [mutate, toast])
 
   const updateSettings = useCallback((patch: Partial<Settings>) => {
     mutate((prev) => ({ ...prev, settings: { ...prev.settings, ...patch } }))
@@ -310,13 +378,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const clearCalendarData = useCallback(() => {
     clearSavedData()
-    mutate((prev) => ({
-      ...prev,
-      events: [],
-      calendars: [prev.calendars[0] || { id: 'cal_personal', name: 'Personal', color: '#c8f169', visible: true }],
-      cursor: new Date().toISOString(),
-    }))
-    toast('All events cleared')
+    mutate((prev) => {
+      const sharedCalendars = prev.calendars.filter((calendar) => calendar.shared)
+      const firstPersonal =
+        prev.calendars.find((calendar) => !calendar.shared) || {
+          id: 'cal_personal',
+          name: 'Personal',
+          color: '#c8f169',
+          visible: true,
+        }
+      return {
+        ...prev,
+        events: prev.events.filter((event) => event.shared),
+        calendars: [firstPersonal, ...sharedCalendars],
+        cursor: new Date().toISOString(),
+      }
+    })
+    toast('Personal events cleared')
   }, [mutate, toast])
 
   const updateSchool = useCallback((patch: Partial<SchoolData>) => {
@@ -389,15 +467,102 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return completed
   }, [mutate])
 
+  const applyShared = useCallback(
+    (rows: SharedCalendarRow[], sharedEvents: SharedEventRow[], userId: string) => {
+      mutate((prev) => {
+        const personalCalendars = prev.calendars.filter((calendar) => !calendar.shared)
+        const personalEvents = prev.events.filter((event) => !event.shared)
+        const visibility = new Map(
+          prev.calendars.filter((calendar) => calendar.shared).map((calendar) => [calendar.id, calendar.visible]),
+        )
+        const sharedCalendars: Calendar[] = rows.map((row) => ({
+          id: row.id,
+          name: row.name,
+          color: row.color,
+          visible: visibility.get(row.id) ?? true,
+          shared: true,
+          shareCode: row.share_code,
+          owner: row.owner_id === userId,
+        }))
+        return {
+          ...prev,
+          calendars: [...personalCalendars, ...sharedCalendars],
+          events: [...personalEvents, ...sharedEvents.map(eventFromSharedRow)],
+        }
+      })
+    },
+    [mutate],
+  )
+
+  const createSharedCalendar = useCallback(async (name: string) => {
+    const info = await createSharedCalendarApi(name, '#7cc4ff')
+    mutate((prev) => ({
+      ...prev,
+      calendars: prev.calendars.some((calendar) => calendar.id === info.id)
+        ? prev.calendars
+        : [
+            ...prev.calendars,
+            {
+              id: info.id,
+              name: info.name,
+              color: info.color,
+              visible: true,
+              shared: true,
+              shareCode: info.shareCode,
+              owner: true,
+            },
+          ],
+    }))
+    notifySharedChanged()
+    return info
+  }, [mutate])
+
+  const joinSharedCalendar = useCallback(async (code: string) => {
+    const info = await joinSharedCalendarApi(code)
+    mutate((prev) => ({
+      ...prev,
+      calendars: prev.calendars.some((calendar) => calendar.id === info.id)
+        ? prev.calendars
+        : [
+            ...prev.calendars,
+            {
+              id: info.id,
+              name: info.name,
+              color: info.color,
+              visible: true,
+              shared: true,
+              shareCode: info.shareCode,
+              owner: info.owner,
+            },
+          ],
+    }))
+    notifySharedChanged()
+    return info
+  }, [mutate])
+
+  const leaveSharedCalendar = useCallback(async (id: string) => {
+    await leaveSharedCalendarApi(id)
+    mutate((prev) => ({
+      ...prev,
+      calendars: prev.calendars.filter((calendar) => calendar.id !== id),
+      events: prev.events.filter((event) => event.calendarId !== id),
+    }))
+    notifySharedChanged()
+  }, [mutate])
+
   const importData = useCallback((incoming: Partial<AppData>) => {
     mutate((prev) => {
-      const calendars =
+      const sharedCalendars = prev.calendars.filter((calendar) => calendar.shared)
+      const sharedEvents = prev.events.filter((event) => event.shared)
+      const incomingCalendars =
         Array.isArray(incoming.calendars) && incoming.calendars.length
-          ? incoming.calendars
-          : prev.calendars
-      const events = Array.isArray(incoming.events)
-        ? stripDemoEvents(incoming.events)
-        : prev.events
+          ? incoming.calendars.filter((calendar) => !calendar.shared)
+          : prev.calendars.filter((calendar) => !calendar.shared)
+      const incomingEvents = Array.isArray(incoming.events)
+        ? stripDemoEvents(incoming.events).filter((event) => !event.shared)
+        : prev.events.filter((event) => !event.shared)
+      const calendars = [...incomingCalendars, ...sharedCalendars]
+      const events = [...incomingEvents, ...sharedEvents]
       const merged: AppData = {
         ...prev,
         calendars,
@@ -462,6 +627,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateSchool,
     importTimetable,
     completeHomework,
+    applyShared,
+    createSharedCalendar,
+    joinSharedCalendar,
+    leaveSharedCalendar,
   }
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>

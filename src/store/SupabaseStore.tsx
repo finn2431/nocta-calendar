@@ -62,8 +62,8 @@ function snapshotFromState(state: AppData): CloudSnapshot {
     version: 1,
     savedAt: new Date().toISOString(),
     data: {
-      calendars: state.calendars,
-      events: state.events,
+      calendars: state.calendars.filter((calendar) => !calendar.shared),
+      events: state.events.filter((event) => !event.shared),
       school: state.school,
       settings: { ...state.settings, ai },
       view: state.view,

@@ -219,6 +219,18 @@ Free personal profiles allow **3 installed apps** and expire after **7 days** �
 
 Voice on iPad: choose **Settings → AI → Voice engine → Keyboard — Hex / Superwhisper**. Holding the AI button then only focuses the input, so you can dictate with Hex or Superwhisper and press Enter instead of using Apple's dictation. The native macOS app uses Apple's recognizer by default; the same setting switches it off in favour of the keyboard.
 
+## Shared family calendars
+
+A shared calendar syncs between accounts through Supabase. Personal calendars stay private.
+
+1. Run `supabase/shared.sql` once in the Supabase SQL editor (tables, RLS and the two RPCs).
+2. **Settings → Calendars → Family & shared calendars** → create a calendar. Copy its code.
+3. The other person signs in with their own account, enters the code under **Join**, and sees the same calendar.
+4. Events created in it sync every 20 seconds, when the window regains focus and right after a local change. Everyone with the code can add, edit and delete events.
+5. The owner can delete the shared calendar for everyone; members can leave.
+
+Shared calendars and their events are **excluded from the personal cloud snapshot** and cached locally, so enabling sharing does not bloat `nocta_state`. Last write wins.
+
 ## Import a paper calendar
 
 **Settings → Data → Import from a photo.** Copy the prompt, attach a photo of a paper calendar in Gemini, then paste the JSON it returns.

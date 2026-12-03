@@ -14,6 +14,10 @@ export interface Calendar {
   name: string
   color: string
   visible: boolean
+  /** A calendar shared through Supabase with other accounts. */
+  shared?: boolean
+  shareCode?: string
+  owner?: boolean
 }
 
 export interface HomeworkMeta {
@@ -70,6 +74,8 @@ export interface CalEvent {
   externalId?: string
   externalUpdatedAt?: string
   source?: 'local' | 'google'
+  /** Stored in Supabase and shared with other members. */
+  shared?: boolean
   createdAt: string
   updatedAt: string
 }

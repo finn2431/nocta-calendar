@@ -10739,3 +10739,101 @@ body {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Shared calendars (Settings → Calendars) */
+
+.shared-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.shared-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--text);
+}
+
+.shared-head h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 560;
+  letter-spacing: -0.01em;
+}
+
+.shared-create {
+  display: flex;
+  gap: 8px;
+}
+
+.shared-create .input {
+  height: 32px;
+  font-size: 11.5px;
+}
+
+.shared-create .btn {
+  height: 32px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.shared-empty {
+  padding: 6px 2px;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.shared-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.shared-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 4px;
+  border-radius: 9px;
+}
+
+.shared-row + .shared-row {
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.shared-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+}
+
+.shared-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.shared-name {
+  font-size: 12px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--text-3);
+  letter-spacing: 0.02em;
+}
