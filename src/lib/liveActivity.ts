@@ -1,14 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { addDays, format, parseISO } from 'date-fns'
 import { expandEvents } from './recurrence'
-import type { CalEvent, Settings } from '../types'
+import type { CalEvent, Calendar, Settings } from '../types'
 
 /**
  * Keeps an iOS Live Activity in sync with the next event and the open homework
  * count. The activity itself is rendered by the widget extension; starting it
  * here needs no App Group because the state is passed with the activity.
  */
-export function useLiveActivity(events: CalEvent[], settings: Settings, openHomework: number): void {
+export function useLiveActivity(
+  events: CalEvent[],
+  calendars: Calendar[],
+  settings: Settings,
+  openHomework: number,
+): void {
   const startedRef = useRef(false)
   const [bridgeTick, setBridgeTick] = useState(0)
 
@@ -23,8 +28,17 @@ export function useLiveActivity(events: CalEvent[], settings: Settings, openHome
     if (!bridge?.startLiveActivity) return
 
     const now = new Date()
+    const timetableIds = new Set(
+      calendars
+        .filter((calendar) => calendar.name.trim().toLowerCase() === 'timetable')
+        .map((calendar) => calendar.id),
+    )
     const next = expandEvents(events, now, addDays(now, 14)).find(
-      (event) => !event.allDay && parseISO(event.occurrenceStart) > now,
+      (event) =>
+        !event.allDay &&
+        !event.schoolLessonId &&
+        !timetableIds.has(event.calendarId) &&
+        parseISO(event.occurrenceStart) > now,
     )
     const payload = JSON.stringify({
       title: next ? next.title : 'Nocta',
@@ -41,5 +55,5 @@ export function useLiveActivity(events: CalEvent[], settings: Settings, openHome
     } else {
       bridge.updateLiveActivity?.(payload)
     }
-  }, [events, settings.timeFormat, openHomework, bridgeTick])
+  }, [events, calendars, settings.timeFormat, openHomework, bridgeTick])
 }

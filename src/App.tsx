@@ -39,11 +39,17 @@ function Shell() {
     setShortcutsOpen,
     visibleEvents,
     events,
+    calendars,
   } = useStore()
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   useEventReminders(visibleEvents, settings)
-  useLiveActivity(events, settings, events.filter((event) => event.homework && !event.homework.done).length)
+  useLiveActivity(
+    events,
+    calendars,
+    settings,
+    events.filter((event) => event.homework && !event.homework.done).length,
+  )
 
   useEffect(() => {
     if (!settings.schoolMode && view === 'school') setView('month')

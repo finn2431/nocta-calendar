@@ -39,13 +39,27 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
   const inputRef = useRef<HTMLInputElement>(null)
 
   const now = new Date()
+  const timetableIds = useMemo(
+    () =>
+      new Set(
+        calendars
+          .filter((calendar) => calendar.name.trim().toLowerCase() === 'timetable')
+          .map((calendar) => calendar.id),
+      ),
+    [calendars],
+  )
   const upcoming = useMemo(() => {
     const occurrences = expandEvents(visibleEvents, now, addDays(now, 45))
     return occurrences
-      .filter((ev) => !ev.schoolLessonId && parseISO(ev.occurrenceEnd) >= now)
+      .filter(
+        (ev) =>
+          !ev.schoolLessonId &&
+          !timetableIds.has(ev.calendarId) &&
+          parseISO(ev.occurrenceEnd) >= now,
+      )
       .sort((a, b) => parseISO(a.occurrenceStart).getTime() - parseISO(b.occurrenceStart).getTime())
       .slice(0, showAllUpNext ? 8 : 4)
-  }, [visibleEvents, showAllUpNext])
+  }, [visibleEvents, showAllUpNext, timetableIds])
 
   const submitCalendar = () => {
     const trimmed = name.trim()

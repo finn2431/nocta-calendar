@@ -148,9 +148,17 @@ export function WatchApp() {
     )
   }, [events])
 
+  const timetableIds = new Set(
+    calendars
+      .filter((calendar) => calendar.name.trim().toLowerCase() === 'timetable')
+      .map((calendar) => calendar.id),
+  )
+  const highlightable = upcoming.filter(
+    (event) => !event.schoolLessonId && !timetableIds.has(event.calendarId),
+  )
   const next =
-    upcoming.find((event) => !event.allDay && parseISO(event.occurrenceEnd) >= now) ||
-    upcoming.find((event) => parseISO(event.occurrenceEnd) >= now)
+    highlightable.find((event) => !event.allDay && parseISO(event.occurrenceEnd) >= now) ||
+    highlightable.find((event) => parseISO(event.occurrenceEnd) >= now)
   const dayEvents = rangeEvents.filter((event) =>
     isSameDay(parseISO(event.occurrenceStart), selectedDate),
   )
