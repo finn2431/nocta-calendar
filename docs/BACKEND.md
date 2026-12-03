@@ -51,6 +51,8 @@ calendar is 10–60 KB.
 - 5-minute pulls are the biggest lever: a small `select=updated_at` probe
   before fetching `data` would cut egress by ~95 %.
 
+The shared events table also stores the `done` flag, so a completed family event looks the same on every device.
+
 Shared calendars add a light polling load: two selects every 20 seconds per
 open device. A family calendar with a few hundred events is a few KB per poll,
 which is negligible against 5 GB of egress, but raising the interval to 60 s

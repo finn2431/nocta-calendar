@@ -53,7 +53,7 @@ function buildSchedule(events: CalEvent[], settings: Settings, timeFormat: Setti
   const occurrences = expandEvents(events, now, horizon)
   const out: NativeReminder[] = []
   for (const event of occurrences) {
-    if (event.allDay) continue
+    if (event.allDay || event.done) continue
     const start = parseISO(event.occurrenceStart)
     const offsets = reminderOffsets(event, settings.reminderMinutes).filter(
       (minutes) => start.getTime() - minutes * 60_000 > now.getTime(),
@@ -107,7 +107,7 @@ export function useEventReminders(events: CalEvent[], settings: Settings): void 
       const occurrences = expandEvents(events, windowStart, horizon)
       let changed = false
       for (const event of occurrences) {
-        if (event.allDay) continue
+        if (event.allDay || event.done) continue
         const start = parseISO(event.occurrenceStart)
         for (const minutes of reminderOffsets(event, settings.reminderMinutes)) {
           const triggerAt = start.getTime() - minutes * 60_000

@@ -32,6 +32,10 @@ A local-first calendar with a neutral, rounded dark interface, five calendar vie
 - **Optional AI-key sync** (off by default; enable “Also sync AI API key” if you want it)
 - Last-write-wins between devices; one private snapshot per Supabase user
 
+### Done events
+
+Any event can be marked done in the editor or by voice: *“mark the Job application session as done”*. Completed events keep their place in the calendar but get a green dashed fill and a strikethrough, so a finished day reads at a glance. Done events are skipped by Up next, the Live Activity, the watch highlight and all reminders. `complete_event` with `done: false` reopens one.
+
 ### AI assistant (BYOK)
 
 - OpenAI-compatible chat completions with tool calling

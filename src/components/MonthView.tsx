@@ -157,7 +157,7 @@ export function MonthView() {
                     {visibleChips.map((ev) => (
                       <button
                         key={ev.occurrenceKey}
-                        className={`chip${ev.allDay ? ' allday' : ''}${dragging?.occurrenceKey === ev.occurrenceKey ? ' dim' : ''}`}
+                        className={`chip${ev.allDay ? ' allday' : ''}${ev.done ? ' done' : ''}${dragging?.occurrenceKey === ev.occurrenceKey ? ' dim' : ''}`}
                         draggable
                         onDragStart={(e) => {
                           e.dataTransfer.setData('text/plain', ev.occurrenceKey)

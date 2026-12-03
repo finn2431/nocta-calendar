@@ -10837,3 +10837,48 @@ body {
   color: var(--text-3);
   letter-spacing: 0.02em;
 }
+
+/* Completed events: green dashed fill so finishing a day feels good. */
+
+.btn-done {
+  background: #6ee7a0;
+  color: #0d1a12;
+  border: 1px solid rgba(110, 231, 160, 0.6);
+  box-shadow: 0 0 18px rgba(110, 231, 160, 0.18);
+}
+
+.chip.done,
+.tg-allday-chip.done,
+.time-event.done,
+.agenda-event.done,
+.watch-event.done {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(110, 231, 160, 0.18) 0 5px,
+    transparent 5px 10px
+  ) !important;
+  border: 1px dashed rgba(110, 231, 160, 0.6) !important;
+  color: #b7ecc4 !important;
+  text-decoration: line-through;
+  text-decoration-color: rgba(110, 231, 160, 0.85);
+  text-decoration-thickness: 1px;
+}
+
+.chip.done .dot,
+.agenda-event.done .agenda-bar,
+.tg-allday-chip.done::before,
+.time-event.done::before {
+  background: #6ee7a0 !important;
+}
+
+.chip.done .chip-time,
+.time-event.done .te-time,
+.agenda-event.done .agenda-time {
+  color: rgba(183, 236, 196, 0.75) !important;
+}
+
+.agenda-event.done .agenda-title,
+.chip.done span {
+  text-decoration: line-through;
+  text-decoration-color: rgba(110, 231, 160, 0.85);
+}

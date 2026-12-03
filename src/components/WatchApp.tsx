@@ -154,7 +154,7 @@ export function WatchApp() {
       .map((calendar) => calendar.id),
   )
   const highlightable = upcoming.filter(
-    (event) => !event.schoolLessonId && !timetableIds.has(event.calendarId),
+    (event) => !event.schoolLessonId && !timetableIds.has(event.calendarId) && !event.done,
   )
   const next =
     highlightable.find((event) => !event.allDay && parseISO(event.occurrenceEnd) >= now) ||
@@ -459,7 +459,7 @@ export function WatchApp() {
                       return (
                         <button
                           key={event.occurrenceKey}
-                          className={`watch-event${isNext ? ' next' : ''}${isPast ? ' past' : ''}`}
+                          className={`watch-event${isNext ? ' next' : ''}${isPast ? ' past' : ''}${event.done ? ' done' : ''}`}
                           onClick={() => setDetail(event)}
                         >
                           <span

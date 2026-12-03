@@ -55,6 +55,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         (ev) =>
           !ev.schoolLessonId &&
           !timetableIds.has(ev.calendarId) &&
+          !ev.done &&
           parseISO(ev.occurrenceEnd) >= now,
       )
       .sort((a, b) => parseISO(a.occurrenceStart).getTime() - parseISO(b.occurrenceStart).getTime())

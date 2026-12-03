@@ -98,7 +98,7 @@ export function AgendaView() {
                 return (
                   <button
                     key={ev.occurrenceKey}
-                    className="agenda-event"
+                    className={`agenda-event${ev.done ? ' done' : ''}`}
                     onClick={() => openEditor(ev)}
                     style={{ ['--cal-color' as string]: colorFor(ev.calendarId) }}
                   >

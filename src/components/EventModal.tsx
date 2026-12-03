@@ -80,6 +80,7 @@ export function EventModal() {
   const [until, setUntil] = useState(initial.until)
   const [reminders, setReminders] = useState<number[]>(initial.reminders)
   const [customReminder, setCustomReminder] = useState('')
+  const [done, setDone] = useState(Boolean(existing?.done))
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [voiceBase, setVoiceBase] = useState('')
   const titleRef = useRef<HTMLInputElement>(null)
@@ -165,6 +166,7 @@ export function EventModal() {
       notes: notes.trim() || undefined,
       reminders: Array.from(new Set(reminders)).sort((a, b) => b - a),
       recurrence,
+      done,
     }
     if (existing) {
       updateEvent(existing.id, payload)
@@ -454,6 +456,16 @@ export function EventModal() {
         </div>
 
         <div className="modal-foot">
+          {existing && (
+            <button
+              className={`btn btn-sm ${done ? 'btn-done' : 'btn-ghost'}`}
+              onClick={() => setDone((value) => !value)}
+              title={done ? 'Reopen this event' : 'Mark this event as done'}
+            >
+              <Check size={13} />
+              {done ? 'Done' : 'Mark done'}
+            </button>
+          )}
           {existing && (
             <button className="btn btn-sm btn-ghost" onClick={duplicate} title="Duplicate tomorrow">
               <Copy size={12} /> Duplicate

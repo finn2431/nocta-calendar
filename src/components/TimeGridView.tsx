@@ -298,7 +298,7 @@ export function TimeGridView({ mode }: { mode: 'week' | 'day' }) {
                   {allDay.slice(0, 3).map((ev) => (
                     <button
                       key={ev.occurrenceKey}
-                      className="tg-allday-chip"
+                      className={`tg-allday-chip${ev.done ? ' done' : ''}`}
                       style={{ ['--cal-color' as string]: colorFor(ev.calendarId) }}
                       onClick={() => openEditor(ev)}
                       title={ev.title}
@@ -368,7 +368,7 @@ export function TimeGridView({ mode }: { mode: 'week' | 'day' }) {
                     <button
                       key={ev.occurrenceKey}
                       data-time-event
-                      className={`time-event${height < 30 ? ' compact' : ''}${draggingId === ev.occurrenceKey ? ' dragging' : ''}`}
+                      className={`time-event${height < 30 ? ' compact' : ''}${ev.done ? ' done' : ''}${draggingId === ev.occurrenceKey ? ' dragging' : ''}`}
                       style={{
                         top,
                         height,

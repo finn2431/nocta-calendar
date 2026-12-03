@@ -20,6 +20,7 @@ export interface SharedEventRow {
   notes: string | null
   reminders: number[] | null
   recurrence: CalEvent['recurrence'] | null
+  done: boolean
   created_at: string
   updated_at: string
 }
@@ -49,6 +50,7 @@ export function eventFromSharedRow(row: SharedEventRow): CalEvent {
     notes: row.notes || undefined,
     reminders: row.reminders || undefined,
     recurrence: row.recurrence || undefined,
+    done: row.done || undefined,
     shared: true,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -113,6 +115,7 @@ export async function insertSharedEvent(event: CalEvent): Promise<SharedEventRow
       notes: event.notes || null,
       reminders: event.reminders || null,
       recurrence: event.recurrence || null,
+      done: Boolean(event.done),
     })
     .select()
     .single()
@@ -132,6 +135,7 @@ export async function updateSharedEvent(event: CalEvent): Promise<void> {
       notes: event.notes || null,
       reminders: event.reminders || null,
       recurrence: event.recurrence || null,
+      done: Boolean(event.done),
       updated_at: new Date().toISOString(),
     })
     .eq('id', event.id)

@@ -36,6 +36,7 @@ export function useLiveActivity(
     const next = expandEvents(events, now, addDays(now, 14)).find(
       (event) =>
         !event.allDay &&
+        !event.done &&
         !event.schoolLessonId &&
         !timetableIds.has(event.calendarId) &&
         parseISO(event.occurrenceStart) > now,

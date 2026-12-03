@@ -86,6 +86,7 @@ interface StoreValue {
   updateSchool: (patch: Partial<SchoolData>) => void
   importTimetable: (lessons: SchoolLesson[]) => { created: number }
   completeHomework: (id: string) => boolean
+  setEventDone: (id: string, done: boolean) => void
   applyShared: (calendars: SharedCalendarRow[], events: SharedEventRow[], userId: string) => void
   createSharedCalendar: (name: string) => Promise<SharedCalendarInfo>
   joinSharedCalendar: (code: string) => Promise<SharedCalendarInfo>
@@ -130,6 +131,7 @@ function normalizeEvent(input: NewEventInput, calendars: Calendar[], fallbackCal
       : undefined,
     homework: input.homework,
     homeworkDue: input.homeworkDue,
+    done: input.done,
     schoolLessonId: input.schoolLessonId,
     externalId: input.externalId,
     externalUpdatedAt: input.externalUpdatedAt,
@@ -302,6 +304,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const existing = dataRef.current.events.find((ev) => ev.id === id)
     if (!existing) return null
     const next = applyPatch(existing, patch)
+    if (patch.done !== undefined && patch.done !== existing.done) {
+      next.doneAt = patch.done ? new Date().toISOString() : undefined
+    }
     mutate((prev) => ({ ...prev, events: prev.events.map((ev) => (ev.id === id ? next : ev)) }))
     if (existing.shared) {
       void updateSharedEvent(next).catch((error) =>
@@ -449,6 +454,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             title: ev.title.startsWith('✓') ? ev.title : `✓ ${ev.title}`,
             notes: `${ev.notes || ''}\nStatus: done ${doneKey}`.trim(),
             homework: { ...ev.homework!, done: true, doneAt },
+            done: true,
+            doneAt,
             updatedAt: doneAt,
           }
         }
@@ -457,6 +464,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...ev,
             title: ev.title.startsWith('✓') ? ev.title : `✓ ${ev.title}`,
             notes: `${ev.notes || ''}\nDone ${doneKey}`.trim(),
+            done: true,
+            doneAt,
             updatedAt: doneAt,
           }
         }
@@ -550,6 +559,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     notifySharedChanged()
   }, [mutate])
 
+  const setEventDone = useCallback((id: string, done: boolean) => {
+    updateEvent(id, { done })
+  }, [updateEvent])
+
   const importData = useCallback((incoming: Partial<AppData>) => {
     mutate((prev) => {
       const sharedCalendars = prev.calendars.filter((calendar) => calendar.shared)
@@ -627,6 +640,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     updateSchool,
     importTimetable,
     completeHomework,
+    setEventDone,
     applyShared,
     createSharedCalendar,
     joinSharedCalendar,

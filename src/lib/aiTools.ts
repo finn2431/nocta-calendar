@@ -265,6 +265,22 @@ export const AI_TOOLS: AIToolDef[] = [
   {
     type: 'function',
     function: {
+      name: 'complete_event',
+      description:
+        'Mark a normal calendar event as done, or undo it with done=false. Use this for "mark the Job application session as done". Homework uses complete_homework instead.',
+      parameters: {
+        type: 'object',
+        properties: {
+          query: { type: 'string', description: 'Title or part of the event title.' },
+          id: { type: 'string', description: 'Exact event id when known.' },
+          done: { type: 'boolean', description: 'true to mark done (default), false to undo.' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'list_homework',
       description: 'List homework. By default only open homework is returned.',
       parameters: {
@@ -305,6 +321,7 @@ function eventSummary(ev: CalEvent, state: AppData) {
     location: ev.location || undefined,
     notes: ev.notes || undefined,
     recurrence: ev.recurrence || undefined,
+    done: Boolean(ev.done),
   }
 }
 
@@ -791,6 +808,47 @@ export function executeTool(
       }
     }
 
+    case 'complete_event': {
+      const id = typeof args.id === 'string' ? args.id.trim() : ''
+      const query = typeof args.query === 'string' ? args.query.trim() : ''
+      const done = args.done === undefined ? true : Boolean(args.done)
+      if (!id && !query) throw new Error('Tell me which event to mark.')
+
+      let candidates = state.events.filter((event) => !event.homework)
+      if (id) {
+        candidates = candidates.filter((event) => event.id === id)
+      } else {
+        const needle = query.toLowerCase()
+        const matches = candidates.filter((event) =>
+          `${event.title} ${event.notes || ''}`.toLowerCase().includes(needle),
+        )
+        const exact = matches.filter((event) => event.title.trim().toLowerCase() === needle)
+        candidates = exact.length ? exact : matches
+      }
+      if (!candidates.length) {
+        throw new Error(`No event found for “${query || id}”. Use list_events to check the title.`)
+      }
+
+      const now = Date.now()
+      candidates.sort(
+        (a, b) =>
+          Math.abs(new Date(a.start).getTime() - now) - Math.abs(new Date(b.start).getTime() - now),
+      )
+      const target = candidates[0]
+      runtime.updateEvent(target.id, { done })
+      return {
+        ok: true,
+        event: {
+          id: target.id,
+          title: target.title,
+          start: target.start,
+          done,
+        },
+        other_matches: candidates.length - 1,
+        note: done ? `Marked “${target.title}” as done.` : `Reopened “${target.title}”.`,
+      }
+    }
+
     case 'list_homework': {
       const includeDone = Boolean(args.include_done)
       let items = state.events.filter((ev) => ev.homework && (includeDone || !ev.homework.done))
@@ -873,6 +931,7 @@ Rules:
 - Reminders are minutes before the start: "7 minutes, 5 hours and a day before" becomes reminders [7, 300, 1440] on create_event/update_event. Keep every offset the user lists, convert days/hours to minutes, and never drop one.
 - Homework always goes through add_homework, never create_event, and never a question first. If no subject is mentioned, call it without subject: the tool infers it from the current or next lesson. Both the assignment and the timed due reminder live on the Homework calendar. Confirm the subject, the day it was assigned and which lesson it is due in.
 - "mark my … homework as done" and similar go through complete_homework. Use list_homework when asked what is still open.
+- "mark … as done" for a normal event goes through complete_event (done=false reopens it). Match on the title the user says; if several events match, pick the nearest one and mention it.
 - Never invent a timetable. If School mode is on but no timetable is imported, say so and point to the School tab.
 - After tool calls, reply with a short confirmation of what changed, including concrete days/times. Mention if something failed.
 - Never use markdown tables. Keep answers under 120 words unless asked for detail. Use plain, friendly language.`
@@ -914,6 +973,8 @@ export function describeTool(
       return done ? 'Marked homework done' : 'Marking homework done'
     case 'list_homework':
       return done ? 'Read homework' : 'Reading homework'
+    case 'complete_event':
+      return done ? 'Marked event done' : 'Marking event done'
     default:
       return name.replace(/_/g, ' ')
   }

@@ -76,6 +76,9 @@ export interface CalEvent {
   source?: 'local' | 'google'
   /** Stored in Supabase and shared with other members. */
   shared?: boolean
+  /** Marked as finished by the user. */
+  done?: boolean
+  doneAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -139,6 +142,7 @@ export interface NewEventInput {
   reminders?: number[]
   homework?: HomeworkMeta
   homeworkDue?: boolean
+  done?: boolean
   schoolLessonId?: string
   externalId?: string
   externalUpdatedAt?: string
