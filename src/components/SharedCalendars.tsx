@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Check, Copy, LogIn, LogOut, Plus, Users } from 'lucide-react'
+import { Check, Copy, LogIn, LogOut, Plus, Settings2, Users } from 'lucide-react'
 import { useStore } from '../store/CalendarStore'
+import { SharedCalendarManager } from './SharedCalendarManager'
 
 export function SharedCalendars() {
   const { calendars, createSharedCalendar, joinSharedCalendar, deleteCalendar, toast } = useStore()
@@ -9,6 +10,7 @@ export function SharedCalendars() {
   const [code, setCode] = useState('')
   const [busy, setBusy] = useState<'create' | 'join' | null>(null)
   const [copied, setCopied] = useState<string | null>(null)
+  const [managerId, setManagerId] = useState<string | null>(null)
 
   const create = async () => {
     const label = name.trim()
@@ -104,10 +106,18 @@ export function SharedCalendars() {
               <div className="shared-body">
                 <span className="shared-name">{calendar.name}</span>
                 <span className="shared-meta">
-                  {calendar.owner ? 'Owner' : 'Member'}
+                  {calendar.role || (calendar.owner ? 'owner' : 'editor')}
                   {calendar.shareCode ? ` · code ${calendar.shareCode}` : ''}
                 </span>
               </div>
+              <button
+                className="icon-btn small"
+                aria-label="Manage shared calendar"
+                title="Members, history and savepoints"
+                onClick={() => setManagerId(calendar.id)}
+              >
+                <Settings2 size={12} />
+              </button>
               {calendar.shareCode && (
                 <button
                   className="icon-btn small"
@@ -136,6 +146,13 @@ export function SharedCalendars() {
           ))}
         </div>
       )}
+
+      {managerId &&
+        (() => {
+          const calendar = shared.find((item) => item.id === managerId)
+          if (!calendar) return null
+          return <SharedCalendarManager calendar={calendar} onClose={() => setManagerId(null)} />
+        })()}
     </div>
   )
 }

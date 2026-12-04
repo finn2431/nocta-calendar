@@ -45,7 +45,7 @@ function Shell() {
 
   useEventReminders(visibleEvents, settings)
   useLiveActivity(
-    events,
+    visibleEvents,
     calendars,
     settings,
     events.filter((event) => event.homework && !event.homework.done).length,

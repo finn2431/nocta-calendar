@@ -18,6 +18,7 @@ export interface Calendar {
   shared?: boolean
   shareCode?: string
   owner?: boolean
+  role?: 'owner' | 'editor' | 'viewer'
 }
 
 export interface HomeworkMeta {
@@ -76,6 +77,7 @@ export interface CalEvent {
   source?: 'local' | 'google'
   /** Stored in Supabase and shared with other members. */
   shared?: boolean
+  createdBy?: string
   /** Marked as finished by the user. */
   done?: boolean
   doneAt?: string
@@ -126,6 +128,8 @@ export interface AppData {
   events: CalEvent[]
   settings: Settings
   school: SchoolData
+  /** Events ignored for this user only. */
+  ignored: string[]
   view: ViewMode
   cursor: string
 }

@@ -21,6 +21,7 @@ import {
   insertSharedEvent,
   joinSharedCalendarApi,
   leaveSharedCalendarApi,
+  logSharedHistory,
   notifySharedChanged,
   updateSharedEvent,
   type SharedCalendarInfo,
@@ -53,6 +54,7 @@ interface StoreValue {
   school: SchoolData
   view: ViewMode
   cursor: Date
+  ignored: string[]
   ui: UIData
   toasts: Toast[]
   visibleEvents: CalEvent[]
@@ -83,11 +85,17 @@ interface StoreValue {
   dismissToast: (id: string) => void
   clearCalendarData: () => void
   importData: (data: Partial<AppData>) => void
+  toggleIgnored: (id: string) => void
   updateSchool: (patch: Partial<SchoolData>) => void
   importTimetable: (lessons: SchoolLesson[]) => { created: number }
   completeHomework: (id: string) => boolean
   setEventDone: (id: string, done: boolean) => void
-  applyShared: (calendars: SharedCalendarRow[], events: SharedEventRow[], userId: string) => void
+  applyShared: (
+    calendars: SharedCalendarRow[],
+    events: SharedEventRow[],
+    memberships: Array<{ calendar_id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>,
+    userId: string,
+  ) => void
   createSharedCalendar: (name: string) => Promise<SharedCalendarInfo>
   joinSharedCalendar: (code: string) => Promise<SharedCalendarInfo>
   leaveSharedCalendar: (id: string) => Promise<void>
@@ -269,10 +277,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [mutate])
 
+  const notifyCollision = useCallback((event: CalEvent) => {
+    if (event.allDay || event.done) return
+    const start = new Date(event.start).getTime()
+    const end = new Date(event.end).getTime()
+    const clash = dataRef.current.events.find(
+      (other) =>
+        other.id !== event.id &&
+        !other.allDay &&
+        !other.done &&
+        new Date(other.start).getTime() < end &&
+        new Date(other.end).getTime() > start,
+    )
+    if (clash) toast(`Overlaps with “${clash.title}”`, 'info')
+  }, [toast])
+
   const createEvent = useCallback((input: NewEventInput) => {
     const state = dataRef.current
     const fallback = state.calendars[0]?.id || 'cal_personal'
     const calendar = state.calendars.find((item) => item.id === input.calendarId)
+    if (calendar?.shared && calendar.role === 'viewer') {
+      throw new Error('This shared calendar is read-only for you.')
+    }
     const event = normalizeEvent(input, state.calendars, fallback)
 
     if (calendar?.shared) {
@@ -285,6 +311,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             ...prev,
             events: prev.events.map((item) => (item.id === optimistic.id ? mapped : item)),
           }))
+          void logSharedHistory(calendar.id, 'created', {
+            eventId: mapped.id,
+            title: mapped.title,
+            after: row,
+          }).catch(() => undefined)
+          notifyCollision(mapped)
         })
         .catch((error) => {
           mutate((prev) => ({
@@ -297,29 +329,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
 
     mutate((prev) => ({ ...prev, events: [...prev.events, event] }))
+    notifyCollision(event)
     return event
-  }, [mutate, toast])
+  }, [mutate, notifyCollision, toast])
 
   const updateEvent = useCallback((id: string, patch: EventPatch) => {
     const existing = dataRef.current.events.find((ev) => ev.id === id)
     if (!existing) return null
+    const calendar = dataRef.current.calendars.find((item) => item.id === existing.calendarId)
+    if (calendar?.shared && calendar.role === 'viewer') {
+      throw new Error('This shared calendar is read-only for you.')
+    }
     const next = applyPatch(existing, patch)
     if (patch.done !== undefined && patch.done !== existing.done) {
       next.doneAt = patch.done ? new Date().toISOString() : undefined
     }
     mutate((prev) => ({ ...prev, events: prev.events.map((ev) => (ev.id === id ? next : ev)) }))
     if (existing.shared) {
-      void updateSharedEvent(next).catch((error) =>
-        toast(error?.message || 'Could not update the shared event', 'error'),
-      )
+      void updateSharedEvent(next)
+        .then(() =>
+          logSharedHistory(next.calendarId, 'updated', {
+            eventId: next.id,
+            title: next.title,
+            before: { title: existing.title, start: existing.start, end: existing.end },
+            after: { title: next.title, start: next.start, end: next.end },
+          }),
+        )
+        .catch((error) => toast(error?.message || 'Could not update the shared event', 'error'))
     }
+    notifyCollision(next)
     return next
-  }, [mutate, toast])
+  }, [mutate, notifyCollision, toast])
 
   const deleteEvent = useCallback((id: string) => {
     const existing = dataRef.current.events.find((ev) => ev.id === id)
+    const calendar = existing
+      ? dataRef.current.calendars.find((item) => item.id === existing.calendarId)
+      : undefined
+    if (calendar?.shared && calendar.role === 'viewer') {
+      toast('This shared calendar is read-only for you.', 'error')
+      return
+    }
     mutate((prev) => ({ ...prev, events: prev.events.filter((ev) => ev.id !== id) }))
     if (existing?.shared) {
+      void logSharedHistory(existing.calendarId, 'deleted', {
+        eventId: existing.id,
+        title: existing.title,
+        before: {
+          title: existing.title,
+          start: existing.start,
+          end: existing.end,
+          notes: existing.notes,
+        },
+      }).catch(() => undefined)
       void deleteSharedEvent(id).catch((error) =>
         toast(error?.message || 'Could not delete the shared event', 'error'),
       )
@@ -477,22 +539,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [mutate])
 
   const applyShared = useCallback(
-    (rows: SharedCalendarRow[], sharedEvents: SharedEventRow[], userId: string) => {
+    (
+      rows: SharedCalendarRow[],
+      sharedEvents: SharedEventRow[],
+      memberships: Array<{ calendar_id: string; user_id: string; role: 'owner' | 'editor' | 'viewer' }>,
+      userId: string,
+    ) => {
       mutate((prev) => {
         const personalCalendars = prev.calendars.filter((calendar) => !calendar.shared)
         const personalEvents = prev.events.filter((event) => !event.shared)
         const visibility = new Map(
           prev.calendars.filter((calendar) => calendar.shared).map((calendar) => [calendar.id, calendar.visible]),
         )
-        const sharedCalendars: Calendar[] = rows.map((row) => ({
-          id: row.id,
-          name: row.name,
-          color: row.color,
-          visible: visibility.get(row.id) ?? true,
-          shared: true,
-          shareCode: row.share_code,
-          owner: row.owner_id === userId,
-        }))
+        const sharedCalendars: Calendar[] = rows.map((row) => {
+          const membership = memberships.find(
+            (item) => item.calendar_id === row.id && item.user_id === userId,
+          )
+          const role: Calendar['role'] =
+            row.owner_id === userId ? 'owner' : membership?.role || 'editor'
+          return {
+            id: row.id,
+            name: row.name,
+            color: row.color,
+            visible: visibility.get(row.id) ?? true,
+            shared: true,
+            shareCode: row.share_code,
+            owner: row.owner_id === userId,
+            role,
+          }
+        })
         return {
           ...prev,
           calendars: [...personalCalendars, ...sharedCalendars],
@@ -588,6 +663,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             }
           : prev.settings,
         school: incoming.school ? { ...prev.school, ...incoming.school } : prev.school,
+        ignored: Array.isArray(incoming.ignored) ? incoming.ignored : prev.ignored,
         view: incoming.view || prev.view,
         cursor: incoming.cursor || prev.cursor,
       }
@@ -595,10 +671,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })
   }, [mutate])
 
-  const visibleEvents = useMemo(
-    () => data.events.filter((ev) => data.calendars.find((c) => c.id === ev.calendarId)?.visible !== false),
-    [data.events, data.calendars],
-  )
+  const visibleEvents = useMemo(() => {
+    const ignored = new Set(data.ignored || [])
+    return data.events.filter(
+      (ev) =>
+        !ignored.has(ev.id) &&
+        data.calendars.find((c) => c.id === ev.calendarId)?.visible !== false,
+    )
+  }, [data.events, data.calendars, data.ignored])
+
+  const toggleIgnored = useCallback((id: string) => {
+    mutate((prev) => {
+      const ignored = new Set(prev.ignored || [])
+      if (ignored.has(id)) ignored.delete(id)
+      else ignored.add(id)
+      return { ...prev, ignored: Array.from(ignored) }
+    })
+  }, [mutate])
 
   const value: StoreValue = {
     events: data.events,
@@ -607,6 +696,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     school: data.school,
     view: data.view,
     cursor: new Date(data.cursor),
+    ignored: data.ignored || [],
     ui,
     toasts,
     visibleEvents,
@@ -637,6 +727,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     dismissToast,
     clearCalendarData,
     importData,
+    toggleIgnored,
     updateSchool,
     importTimetable,
     completeHomework,

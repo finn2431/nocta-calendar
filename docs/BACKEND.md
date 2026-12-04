@@ -53,6 +53,8 @@ calendar is 10–60 KB.
 
 The shared events table also stores the `done` flag, so a completed family event looks the same on every device.
 
+Shared calendars also have `nocta_shared_history` and `nocta_shared_snapshots`. History grows by one row per change; with a family-sized calendar this stays in the kilobytes. Snapshots store a JSON copy of all events per savepoint, so delete old savepoints if a calendar becomes huge. Current usage: **12 MB of 500 MB**, 1 account, 1 snapshot (5.5 KB).
+
 Shared calendars add a light polling load: two selects every 20 seconds per
 open device. A family calendar with a few hundred events is a few KB per poll,
 which is negligible against 5 GB of egress, but raising the interval to 60 s

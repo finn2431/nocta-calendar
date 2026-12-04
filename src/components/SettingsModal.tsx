@@ -26,6 +26,8 @@ import { useStore } from '../store/CalendarStore'
 import { ACCENTS, AI_PRESETS, MODELS, STT_LANGUAGES } from '../lib/config'
 import { PaperImport } from './PaperImport'
 import { SharedCalendars } from './SharedCalendars'
+import { IgnoredEvents } from './IgnoredEvents'
+import { AiHistory } from './AiHistory'
 import { listModels, testAIConnection } from '../lib/ai'
 import { parseIcs, toIcs } from '../lib/ics'
 import type { AIProviderPreset, Calendar, ReasoningEffort } from '../types'
@@ -455,6 +457,8 @@ export function SettingsModal() {
               OpenAI-compatible base URL and use the matching model name. Superwhisper and Hex do not expose a public
               hosted web API.
             </p>
+
+            <AiHistory />
           </section>
 
           <section className={`settings-section${tab === 'account' ? '' : ' tab-hidden'}`}>
@@ -707,6 +711,7 @@ export function SettingsModal() {
             </p>
 
             <SharedCalendars />
+            <IgnoredEvents />
           </section>
 
           <section className={`settings-section${tab === 'calendars' ? '' : ' tab-hidden'}`}>

@@ -54,6 +54,7 @@ function safeParse(raw: string): Record<string, unknown> {
 export function WatchApp() {
   const {
     events,
+    visibleEvents,
     settings,
     calendars,
     readState,

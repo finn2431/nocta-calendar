@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { addDays, addMinutes, addMonths, endOfDay, format, parseISO, startOfDay } from 'date-fns'
-import { CalendarCog, CalendarPlus, Check, Copy, Mic, Trash2, X } from 'lucide-react'
+import { CalendarCog, CalendarPlus, Check, Copy, Eye, EyeOff, Mic, Trash2, X } from 'lucide-react'
 import { useStore } from '../store/CalendarStore'
 import { useDictation } from '../lib/speech'
 import { transcribeAudio } from '../lib/ai'
@@ -29,6 +29,8 @@ export function EventModal() {
     deleteEvent,
     closeEditor,
     toast,
+    ignored,
+    toggleIgnored,
   } = useStore()
   const editor = ui.editor
   const existing = editor?.eventId ? events.find((e) => e.id === editor.eventId) : undefined
@@ -456,6 +458,23 @@ export function EventModal() {
         </div>
 
         <div className="modal-foot">
+          {existing && (
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() => {
+                toggleIgnored(existing.id)
+                toast(
+                  ignored.includes(existing.id) ? 'Event shown again' : 'Ignored for you',
+                  'info',
+                )
+                closeEditor()
+              }}
+              title="Hide this event for yourself without changing it for others"
+            >
+              {ignored.includes(existing.id) ? <Eye size={13} /> : <EyeOff size={13} />}
+              {ignored.includes(existing.id) ? 'Show' : 'Ignore'}
+            </button>
+          )}
           {existing && (
             <button
               className={`btn btn-sm ${done ? 'btn-done' : 'btn-ghost'}`}

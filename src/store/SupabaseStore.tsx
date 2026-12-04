@@ -27,6 +27,7 @@ interface CloudData {
   calendars: AppData['calendars']
   events: AppData['events']
   school?: AppData['school']
+  ignored?: string[]
   settings: Settings
   view: ViewMode
   cursor: string
@@ -65,6 +66,7 @@ function snapshotFromState(state: AppData): CloudSnapshot {
       calendars: state.calendars.filter((calendar) => !calendar.shared),
       events: state.events.filter((event) => !event.shared),
       school: state.school,
+      ignored: state.ignored,
       settings: { ...state.settings, ai },
       view: state.view,
       cursor: state.cursor,

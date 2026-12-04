@@ -312,6 +312,7 @@ export function AIChat() {
     }
 
     let answered = false
+    const usedTools: string[] = []
     try {
       let finalContent = ''
       for (let step = 0; step < 8; step++) {
@@ -341,8 +342,30 @@ export function AIChat() {
 
           for (let i = 0; i < response.toolCalls.length; i++) {
             const toolCall = response.toolCalls[i]
+            usedTools.push(toolCall.function.name)
             let result: Record<string, unknown>
             try {
+              const sensitive =
+                toolCall.function.name === 'delete_event' ||
+                toolCall.function.name === 'delete_calendar' ||
+                toolCall.function.name === 'update_event'
+              if (sensitive) {
+                const approved = window.confirm(
+                  `${describeTool(toolCall.function.name, calls[i].args)} — allow this change?`,
+                )
+                if (!approved) {
+                  result = { ok: false, error: 'The user declined this action.' }
+                  calls[i] = { ...calls[i], status: 'error', error: 'Declined' }
+                  patchMessage(assistantId, { toolCalls: calls.map((c) => ({ ...c })) })
+                  conversation.push({
+                    role: 'tool',
+                    tool_call_id: toolCall.id,
+                    name: toolCall.function.name,
+                    content: JSON.stringify(result),
+                  })
+                  continue
+                }
+              }
               result = executeTool(toolCall.function.name, calls[i].args, runtime)
               calls[i] = { ...calls[i], status: 'done', result }
             } catch (error) {
@@ -370,6 +393,19 @@ export function AIChat() {
       }
       patchMessage(assistantId, { content: finalContent })
       answered = true
+      try {
+        const raw = window.localStorage.getItem('nocta.ai.history')
+        const list = raw ? (JSON.parse(raw) as Array<Record<string, unknown>>) : []
+        list.unshift({
+          at: new Date().toISOString(),
+          prompt: text,
+          answer: finalContent,
+          tools: usedTools,
+        })
+        window.localStorage.setItem('nocta.ai.history', JSON.stringify(list.slice(0, 50)))
+      } catch {
+        // ignore storage errors
+      }
     } catch (error) {
       if ((error as Error).name === 'AbortError') {
         patchMessage(assistantId, { content: 'Stopped.' })

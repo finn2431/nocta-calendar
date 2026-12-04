@@ -32,6 +32,7 @@ export function loadData(): AppData {
       calendars: parsed.calendars as AppData['calendars'],
       events: stripDemoEvents(parsed.events as AppData['events']),
       settings: mergedSettings,
+      ignored: Array.isArray(parsed.ignored) ? (parsed.ignored as string[]) : [],
       school: {
         timetable,
         yearEnd: typeof rawSchool.yearEnd === 'string' ? rawSchool.yearEnd : undefined,

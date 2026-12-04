@@ -26,6 +26,7 @@ export function createInitialData(now = new Date()): AppData {
     events: [],
     settings: DEFAULT_SETTINGS,
     school: { timetable: [] },
+    ignored: [],
     view: 'month',
     cursor: now.toISOString(),
   }

@@ -233,6 +233,19 @@ A shared calendar syncs between accounts through Supabase. Personal calendars st
 4. Events created in it sync every 20 seconds, when the window regains focus and right after a local change. Everyone with the code can add, edit and delete events.
 5. The owner can delete the shared calendar for everyone; members can leave.
 
+**Governance** (run `supabase/shared-governance.sql` once):
+
+- **Roles:** owner, editor, viewer. Viewers can read but not add, edit or delete; enforced by RLS.
+- **History:** every create, edit, delete and restore is logged with the member's email. Open *Manage* on a shared calendar to see it.
+- **Savepoints:** snapshot all events of a calendar, then restore or delete it later. Restores are logged too.
+- **Ignore for me:** hide a single shared event from your own views, Up next, Live Activity and reminders without touching it for others. Manage the list under Settings → Calendars.
+- **New event notifications:** while the app is open, new shared events from other members show a toast and a browser notification.
+- **Collision warning:** creating or moving a timed event that overlaps another one shows a toast.
+- **AI approvals:** destructive AI actions (delete, delete calendar, edit event) ask for confirmation before running.
+- **AI history:** the last 50 assistant calls are stored locally and listed in Settings → AI.
+
+**CalDAV:** Nocta exports and imports `.ics`, which covers calendar files. True CalDAV is a sync protocol and would need a CalDAV server endpoint or a published feed; it is not implemented yet.
+
 Shared calendars and their events are **excluded from the personal cloud snapshot** and cached locally, so enabling sharing does not bloat `nocta_state`. Last write wins.
 
 ## Import a paper calendar
