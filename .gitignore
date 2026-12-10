@@ -31,3 +31,6 @@ Bildschirmfoto*
 .DS_Store
 .idea/
 .vscode/
+
+# local Apple development settings
+.nocta.env
