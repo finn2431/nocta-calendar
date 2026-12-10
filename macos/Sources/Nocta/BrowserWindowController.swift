@@ -318,6 +318,45 @@ final class BrowserWindowController: NSWindowController, WKNavigationDelegate, W
 
   func webView(
     _ webView: WKWebView,
+    runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    let alert = NSAlert()
+    alert.messageText = "Nocta"
+    alert.informativeText = message
+    alert.alertStyle = .warning
+    alert.addButton(withTitle: "Allow")
+    alert.addButton(withTitle: "Cancel")
+    if let window = webView.window {
+      alert.beginSheetModal(for: window) { response in
+        completionHandler(response == .alertFirstButtonReturn)
+      }
+    } else {
+      completionHandler(alert.runModal() == .alertFirstButtonReturn)
+    }
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping () -> Void
+  ) {
+    let alert = NSAlert()
+    alert.messageText = "Nocta"
+    alert.informativeText = message
+    alert.addButton(withTitle: "OK")
+    if let window = webView.window {
+      alert.beginSheetModal(for: window) { _ in completionHandler() }
+    } else {
+      alert.runModal()
+      completionHandler()
+    }
+  }
+
+  func webView(
+    _ webView: WKWebView,
     createWebViewWith configuration: WKWebViewConfiguration,
     for navigationAction: WKNavigationAction,
     windowFeatures: WKWindowFeatures

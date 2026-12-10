@@ -376,8 +376,20 @@ export function AIChat() {
                 toolCall.function.name === 'delete_calendar' ||
                 toolCall.function.name === 'update_event'
               if (sensitive) {
+                const state = readState()
+                const args = calls[i].args
+                const target =
+                  typeof args.title === 'string'
+                    ? args.title
+                    : typeof args.id === 'string'
+                      ? state.events.find((event) => event.id === args.id)?.title ||
+                        state.calendars.find((calendar) => calendar.id === args.id)?.name
+                      : ''
+                const description = describeTool(toolCall.function.name, args)
                 const approved = window.confirm(
-                  `${describeTool(toolCall.function.name, calls[i].args)} — allow this change?`,
+                  `Allow the AI to ${description.charAt(0).toLowerCase()}${description.slice(1)}${
+                    target ? ` “${target}”` : ''
+                  }?`,
                 )
                 if (!approved) {
                   result = { ok: false, error: 'The user declined this action.' }

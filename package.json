@@ -1,6 +1,6 @@
 {
   "name": "nocta-calendar",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Dark, local-first calendar with AI, school mode, shared family calendars and iPad/macOS/Android/Wear OS apps.",
   "main": "index.js",
   "scripts": {

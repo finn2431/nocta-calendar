@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1 — 2026-12-10
+
+- Native confirmation dialogs for AI approvals and destructive actions on macOS, iPad, Android and Wear OS (`window.confirm` now works inside the WebView shells instead of silently returning false).
+- Approval text names the affected event or calendar.
+
 ## 1.0.0 — 2026-12-10
 
 First public release.

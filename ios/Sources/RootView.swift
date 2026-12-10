@@ -285,6 +285,41 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessa
 
   func webView(
     _ webView: WKWebView,
+    runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (Bool) -> Void
+  ) {
+    guard let controller = webView.window?.rootViewController,
+      controller.presentedViewController == nil
+    else {
+      completionHandler(false)
+      return
+    }
+    let alert = UIAlertController(title: "Nocta", message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(false) })
+    alert.addAction(UIAlertAction(title: "Allow", style: .default) { _ in completionHandler(true) })
+    controller.present(alert, animated: true)
+  }
+
+  func webView(
+    _ webView: WKWebView,
+    runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping () -> Void
+  ) {
+    guard let controller = webView.window?.rootViewController,
+      controller.presentedViewController == nil
+    else {
+      completionHandler()
+      return
+    }
+    let alert = UIAlertController(title: "Nocta", message: message, preferredStyle: .alert)
+    alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+    controller.present(alert, animated: true)
+  }
+
+  func webView(
+    _ webView: WKWebView,
     createWebViewWith configuration: WKWebViewConfiguration,
     for navigationAction: WKNavigationAction,
     windowFeatures: WKWindowFeatures
