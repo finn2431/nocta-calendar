@@ -47,6 +47,33 @@ function safeParse(raw: string): Record<string, unknown> {
   }
 }
 
+function toolDetail(name: string, result: Record<string, unknown>): string | undefined {
+  const value = result as Record<string, any>
+  if (value?.error) return `failed: ${value.error}`
+  switch (name) {
+    case 'delete_event':
+      return value?.deleted ? `deleted “${value.deleted.title}”` : undefined
+    case 'create_event':
+      return value?.created ? `created “${value.created.title}”` : undefined
+    case 'update_event':
+      return value?.updated ? `updated “${value.updated.title}”` : undefined
+    case 'add_homework':
+      return value?.homework ? `${value.homework.subject}: ${value.homework.task}` : undefined
+    case 'complete_homework':
+      return value?.completed ? `done “${value.completed.task}”` : undefined
+    case 'complete_event':
+      return value?.event ? `${value.event.done ? 'done' : 'reopened'} “${value.event.title}”` : undefined
+    case 'delete_calendar':
+      return value?.deleted ? `deleted calendar “${value.deleted}”` : undefined
+    case 'create_calendar':
+      return value?.created ? `created calendar “${value.created.name}”` : undefined
+    case 'update_calendar':
+      return value?.updated ? `updated calendar “${value.updated.name}”` : undefined
+    default:
+      return undefined
+  }
+}
+
 function RichText({ text }: { text: string }) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g)
   return (
@@ -312,7 +339,7 @@ export function AIChat() {
     }
 
     let answered = false
-    const usedTools: string[] = []
+    const usedTools: Array<{ name: string; detail?: string }> = []
     try {
       let finalContent = ''
       for (let step = 0; step < 8; step++) {
@@ -342,7 +369,6 @@ export function AIChat() {
 
           for (let i = 0; i < response.toolCalls.length; i++) {
             const toolCall = response.toolCalls[i]
-            usedTools.push(toolCall.function.name)
             let result: Record<string, unknown>
             try {
               const sensitive =
@@ -355,6 +381,7 @@ export function AIChat() {
                 )
                 if (!approved) {
                   result = { ok: false, error: 'The user declined this action.' }
+                  usedTools.push({ name: toolCall.function.name, detail: 'declined by you' })
                   calls[i] = { ...calls[i], status: 'error', error: 'Declined' }
                   patchMessage(assistantId, { toolCalls: calls.map((c) => ({ ...c })) })
                   conversation.push({
@@ -368,10 +395,15 @@ export function AIChat() {
               }
               result = executeTool(toolCall.function.name, calls[i].args, runtime)
               calls[i] = { ...calls[i], status: 'done', result }
+              usedTools.push({
+                name: toolCall.function.name,
+                detail: toolDetail(toolCall.function.name, result),
+              })
             } catch (error) {
               const message = (error as Error).message || 'Tool failed'
               result = { ok: false, error: message }
               calls[i] = { ...calls[i], status: 'error', error: message }
+              usedTools.push({ name: toolCall.function.name, detail: `failed: ${message}` })
             }
             patchMessage(assistantId, { toolCalls: calls.map((c) => ({ ...c })) })
             conversation.push({

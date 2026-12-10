@@ -6,7 +6,7 @@ interface Entry {
   at: string
   prompt: string
   answer: string
-  tools?: string[]
+  tools?: Array<string | { name: string; detail?: string }>
 }
 
 export function AiHistory() {
@@ -51,7 +51,17 @@ export function AiHistory() {
             <span className="ai-history-prompt">{entry.prompt}</span>
             <span className="ai-history-answer">{entry.answer}</span>
             {entry.tools?.length ? (
-              <span className="ai-history-tools">{entry.tools.join(' · ')}</span>
+              <span className="ai-history-tools">
+                {entry.tools.map((tool, index) => {
+                  const item = typeof tool === 'string' ? { name: tool } : tool
+                  return (
+                    <span key={`${item.name}-${index}`} className="ai-history-tool">
+                      {item.name}
+                      {item.detail ? ` · ${item.detail}` : ''}
+                    </span>
+                  )
+                })}
+              </span>
             ) : null}
           </div>
         ))}

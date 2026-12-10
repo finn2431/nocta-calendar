@@ -11055,3 +11055,19 @@ body {
   font-size: 8.5px;
   color: var(--accent);
 }
+
+.ai-history-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ai-history-tool {
+  padding: 2px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--accent);
+}

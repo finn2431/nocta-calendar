@@ -6,6 +6,12 @@ A local-first calendar with a neutral, rounded dark interface, five calendar vie
 **Account system:** email/password via Supabase Auth  
 **Cloud sync:** one private snapshot per user in Supabase Postgres (RLS protected)
 
+## Screenshots
+
+| Desktop | Mobile | Watch |
+| --- | --- | --- |
+| ![Desktop](docs/screenshots/desktop.png) | ![Mobile](docs/screenshots/mobile.png) | ![Watch](docs/screenshots/watch.png) |
+
 ## Features
 
 ### Calendar
